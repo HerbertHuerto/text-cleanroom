@@ -66,7 +66,9 @@ Never treat absence of an API key as a native-mode blocker.
 
 Compare original against candidate in both directions. Check number/entity links,
 units, uncertainty, negations, causality and procedural stage. Check every claim
-in candidate for original support. A model-generated fact map is not this review.
+in candidate for original support. Use the [scope review](semantic-review.md) for
+negation, modality and certainty; it is one focused pass, not another agent or
+another approval form. A model-generated fact map is not this review.
 
 ```sh
 python3 scripts/review_candidate.py template local-runs/original.md local-runs/native-run/candidate.md --ledger local-runs/ledger.json --receipt local-runs/native-run/receipt.json --out local-runs/review.json

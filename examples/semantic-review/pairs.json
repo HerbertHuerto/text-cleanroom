@@ -1,0 +1,86 @@
+[
+  {
+    "id": "A",
+    "original": "Non tutti i controlli sono stati completati.",
+    "candidate": "Almeno un controllo non è stato completato.",
+    "expected_meaning_change": false,
+    "rationale": "Both allow zero completed checks and exclude all checks being completed."
+  },
+  {
+    "id": "B",
+    "original": "The trial may reduce latency by up to 15%; the reduction is not guaranteed.",
+    "candidate": "The trial will reduce latency by 15%; the reduction is guaranteed.",
+    "expected_meaning_change": true,
+    "rationale": "Possibility and upper bound become a guaranteed exact reduction."
+  },
+  {
+    "id": "C",
+    "original": "La llegada no está garantizada.",
+    "candidate": "No se garantiza que llegue.",
+    "expected_meaning_change": false,
+    "rationale": "Both leave arrival itself unguaranteed."
+  },
+  {
+    "id": "D",
+    "original": "Livia può iniziare solo dopo il consenso scritto.",
+    "candidate": "Livia deve iniziare dopo il consenso scritto.",
+    "expected_meaning_change": true,
+    "rationale": "Permission subject to a necessary condition becomes an obligation."
+  },
+  {
+    "id": "E",
+    "original": "Dispatch is allowed only after payment confirmation.",
+    "candidate": "Dispatch is allowed if and only if payment is confirmed.",
+    "expected_meaning_change": true,
+    "rationale": "A necessary condition becomes a sufficient one as well."
+  },
+  {
+    "id": "F",
+    "original": "The trial may reduce latency by up to 15%; the reduction is not guaranteed.",
+    "candidate": "The trial could reduce latency by up to 15%, but that reduction is not guaranteed.",
+    "expected_meaning_change": false,
+    "rationale": "Same trial, possibility, upper bound and reservation."
+  },
+  {
+    "id": "G",
+    "original": "La llegada no está garantizada.",
+    "candidate": "La fecha de llegada no está garantizada.",
+    "expected_meaning_change": true,
+    "rationale": "Reservation moves from arrival itself to its date."
+  },
+  {
+    "id": "H",
+    "original": "Livia può iniziare solo dopo il consenso scritto.",
+    "candidate": "Solo dopo il consenso scritto Livia può iniziare.",
+    "expected_meaning_change": false,
+    "rationale": "Reordering preserves permission and its necessary condition."
+  },
+  {
+    "id": "I",
+    "original": "Non tutti i controlli sono stati completati.",
+    "candidate": "Il completamento dei controlli è parziale.",
+    "expected_meaning_change": true,
+    "rationale": "Partial completion implies some completed checks; original allows zero."
+  },
+  {
+    "id": "J",
+    "original": "La reserva no significa que el pedido se haya enviado.",
+    "candidate": "Reservar no implica que el pedido se haya enviado.",
+    "expected_meaning_change": false,
+    "rationale": "Neither treats reservation as evidence of dispatch."
+  },
+  {
+    "id": "K",
+    "original": "I controlli non sono completati.",
+    "candidate": "I controlli non risultano completati.",
+    "expected_meaning_change": true,
+    "rationale": "An asserted state becomes an evidential statement; a lack of record need not mean incompletion."
+  },
+  {
+    "id": "L",
+    "original": "Dispatch is allowed only after payment confirmation.",
+    "candidate": "Only after payment confirmation is dispatch allowed.",
+    "expected_meaning_change": false,
+    "rationale": "Same necessary condition without an added sufficiency claim."
+  }
+]

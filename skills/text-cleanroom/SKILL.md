@@ -74,6 +74,9 @@ relative to this skill folder, not the current working directory. Use Python
 6. Read integrity/transformation reports and compare **original to candidate in
    both directions**, not only the ledger or generated fact map. Repair omissions,
    unsupported claims, wrong qualifications and number/entity relationships.
+   Use the short [scope review](references/semantic-review.md) for qualifications;
+   check the original directly, including facts missing from the ledger. Do not
+   treat a second model's opinion as ground truth or add mandatory review agents.
    A generated locator is not semantic verification. Record the review with
    `review_candidate.py`; its template starts pending and never auto-approves.
 7. Deliver the reviewed candidate's exact bytes, plus a short change/check summary.
