@@ -1,3 +1,8 @@
 __pycache__/
 *.pyc
 .clawhub/
+
+# Private working artifacts, not publication inputs
+local-runs/
+.env
+.env.*

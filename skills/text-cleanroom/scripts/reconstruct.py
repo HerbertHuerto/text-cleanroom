@@ -11,7 +11,9 @@ import ssl
 import sys
 
 from check_text import compare_text, read_text
-from islands import RESERVED, freeze, restore_result
+from diagnostics import safe_diagnostic
+from islands import freeze, restore_result
+from ledger_contract import fact_text, ledger_input as checked_ledger_input
 from route_policy import digest, load_json, require_keys, validate_route
 from transformation import compare_wording
 
@@ -47,43 +49,7 @@ STRATEGIES = {
 
 
 def ledger_input(path, original, original_hash, strategy="restructure"):
-    if len(original.encode("utf-8")) > MAX_ORIGINAL_BYTES:
-        raise ValueError("reconstruction supports at most 4 KiB of selected prose")
-    ledger, ledger_hash = load_json(path)
-    require_keys(ledger, {"schema_version", "original_sha256", "language", "tone", "facts", "immutable"})
-    if type(ledger["schema_version"]) is not int or ledger["schema_version"] != 1:
-        raise ValueError("unsupported ledger schema")
-    if ledger["original_sha256"] != original_hash:
-        raise ValueError("ledger belongs to a different original")
-    for field in ("language", "tone"):
-        if not isinstance(ledger[field], str) or not ledger[field].strip():
-            raise ValueError("ledger language and tone are required")
-    facts = ledger["facts"]
-    if not isinstance(facts, list) or not 1 <= len(facts) <= 24:
-        raise ValueError("reconstruction requires 1 to 24 facts")
-    seen = set()
-    for fact in facts:
-        require_keys(fact, {"id", "text"})
-        if any(not isinstance(fact[k], str) or not fact[k].strip() for k in fact):
-            raise ValueError("fact IDs and text must be nonempty strings")
-        if fact["id"] in seen:
-            raise ValueError("duplicate fact ID")
-        seen.add(fact["id"])
-    immutable = ledger["immutable"]
-    if not isinstance(immutable, list) or len(immutable) > 200:
-        raise ValueError("immutable must be a bounded list")
-    if any(not isinstance(s, str) or not s or s not in original for s in immutable):
-        raise ValueError("each immutable string must occur in the original")
-    if strategy not in STRATEGIES:
-        raise ValueError("unsupported reconstruction strategy")
-    if any(RESERVED in value for value in [ledger["language"], ledger["tone"]]
-           + [fact["text"] for fact in facts] + [fact["id"] for fact in facts]):
-        raise ValueError("ledger contains a reserved immutable-island marker")
-    payload = {"language": ledger["language"], "tone": ledger["tone"], "facts": facts,
-               "strategy": STRATEGIES[strategy], "immutable_islands": freeze(original, immutable)}
-    if len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) > MAX_LEDGER_PAYLOAD_BYTES:
-        raise ValueError("reconstruction ledger payload exceeds 8 KiB")
-    return ledger, ledger_hash, payload
+    return checked_ledger_input(path, original, original_hash, strategy, STRATEGIES)
 
 
 def api_call(route, payload, key):
@@ -134,7 +100,10 @@ def parse_candidate(response, ledger):
     content = [part for item in messages for part in item.get("content", [])]
     if not content or any(part.get("type") != "output_text" for part in content):
         raise ValueError("provider refused or returned unsupported output")
-    result = json.loads("".join(part["text"] for part in content))
+    return validate_result(json.loads("".join(part["text"] for part in content)), ledger)
+
+
+def validate_result(result, ledger):
     require_keys(result, {"candidate", "fact_map"})
     candidate, mapping = result["candidate"], result["fact_map"]
     if not isinstance(candidate, str) or not candidate.strip() or "\x00" in candidate:
@@ -169,7 +138,7 @@ def run(original_path, ledger_path, route_path, output_dir, dry_run=False, strat
     original, original_hash = read_text(original_path)
     route, receipt = validate_route(route_path)
     ledger, ledger_hash, payload = ledger_input(ledger_path, original, original_hash, strategy)
-    ledger_wording = compare_wording(original, "\n".join(f["text"] for f in ledger["facts"]), ledger["immutable"])
+    ledger_wording = compare_wording(original, "\n".join(fact_text(f) for f in ledger["facts"]), ledger["immutable"])
     receipt.update({"original_sha256": original_hash, "ledger_sha256": ledger_hash,
                     "strategy": strategy, "immutable_island_count": len(payload["immutable_islands"]),
                     "instructions_sha256": digest(INSTRUCTIONS.encode("utf-8")),
@@ -225,7 +194,7 @@ def main(argv=None):
         result = run(args.original, args.ledger, args.route, args.out, args.dry_run, args.strategy)
     except Exception as exc:
         # Do not print provider bodies, credentials, paths or arbitrary exception strings.
-        print(json.dumps({"status": "failed", "error_type": type(exc).__name__,
+        print(json.dumps({"status": "failed", "error_type": type(exc).__name__, **safe_diagnostic(exc),
                           "watermark_status": "not_verified", "fallback_attempted": False}), file=sys.stderr)
         return 2
     print(json.dumps(result, ensure_ascii=True, indent=2))

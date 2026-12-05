@@ -1,0 +1,46 @@
+{
+  "schema_version": 2,
+  "original_sha256": "15d0e6ca5c3eede35a63dcd0e335ccc6be5516fa20b320bd63743e2325097bae",
+  "language": "English",
+  "tone": "neutral",
+  "facts": [
+    {
+      "id": "F1",
+      "subject": "Ada",
+      "relation": "pay",
+      "object": "EUR20",
+      "conditions": [
+        "only after approval"
+      ],
+      "polarity": "positive",
+      "modality": "possible",
+      "source_spans": [
+        {
+          "start": 0,
+          "end": 38
+        }
+      ]
+    },
+    {
+      "id": "F2",
+      "subject": "Ben",
+      "relation": "owes",
+      "object": "EUR10",
+      "conditions": [],
+      "polarity": "positive",
+      "modality": "asserted",
+      "source_spans": [
+        {
+          "start": 39,
+          "end": 54
+        }
+      ]
+    }
+  ],
+  "immutable": [
+    "Ada",
+    "Ben",
+    "EUR20",
+    "EUR10"
+  ]
+}

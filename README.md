@@ -1,135 +1,133 @@
 # Text Cleanroom
 
-A small agent skill for experimental text-watermark neutralization attempts,
-reviewable cleanup and controlled prose rewriting. **It is not a watermark
-detector and does not guarantee removal.** No production-watermark effectiveness
-has been measured for this workflow.
+Meaning-preserving text reconstruction for agents, with local integrity checks
+and reviewable evidence. **This is an agent skill with Python helpers**, not a
+hosted service, standalone language model or document converter.
 
-## What ships
+**The default uses the agent's existing model. No additional API key is needed.**
+The agent still needs its normal model access; Python does not generate prose
+by itself. A separately checked OpenAI Platform route is an optional paid mode.
 
-- Inspect, conservative cleanup, rewrite and experimental neutralize modes.
-- Neutralize reconstructs prose from a content ledger and a fresh outline, then
-  checks the candidate against the original. It is an attempt, not just a checker.
-- A read-only Python helper for Unicode inspection, numeric/URL token comparisons,
-  Unicode count changes, recognized code spans/fences, protected phrases and a diff.
-- An opt-in reconstruction runner pinned to an OpenAI Platform project/API key,
-  exact model and recently observed OFF settings; no host-model/provider fallback.
-- A local paired-observation evaluator, not a watermark detector.
-- Exact local reinsertion of immutable fragments using occurrence-specific placeholders.
-- Two explicit reconstruction outlines, plus copied-passage diagnostics excluding
-  protected material; no automatic selection by an unvalidated watermark proxy.
-- No dependencies outside Python's standard library; Python 3.10+ required.
-- No server, hooks, telemetry or automatic repository scanning.
+## Choose a mode
 
-The integrity helper and paired evaluator make no network requests. Ordinary
-rewriting uses your host agent. Experimental neutralization uses an explicitly
-authorized paid Platform API request, after route checks; the host prepares and
-reviews the facts. It does not hide your original from the host agent. No API key
-is bundled, discovered automatically or stored by the skill. This is not offline AI.
+| Mode | Generates with | Extra API key | What is verified |
+| --- | --- | --- | --- |
+| **Native agent — default** | The model already used by your agent | **No** | Local fragments, hashes and recorded review; generation route/settings unverified |
+| Checked API — explicit opt-in | Pinned OpenAI Platform project/model | Yes | Request scope and recently observed OFF settings, not provider attestation |
+| Inspect / compare / review / benchmark replay | No model call from the helpers | No | Local checks and supplied records only |
 
-## Use
+Reconstruction, semantic review and watermark evidence are separate. **Neither
+mode guarantees removal of a statistical watermark or human authorship.** A
+native agent may add a new watermark. No production textGrain effectiveness has
+been measured by this package.
 
-The installable folder is [`skills/text-cleanroom`](skills/text-cleanroom).
-Place it in your agent's skills directory, then ask, for example:
+## Use with OpenClaw or another skill-aware agent
 
-> Use text-cleanroom to inspect this Markdown for unusual Unicode. Do not edit it.
+The installable unit is [`skills/text-cleanroom`](skills/text-cleanroom), including
+its scripts and references. Place that folder in your agent's skill directory.
+The same folder is shipped in the public release ZIP. Python 3.10+ is required
+for the helpers; only the standard library is used.
 
-> Rewrite this paragraph more clearly. Preserve quotations, names, prices,
-> uncertainty and code; show the changes.
+> Use text-cleanroom to reconstruct this passage with your existing model.
+> Preserve facts, qualifications, names, quotations and code. Use the default
+> native workflow; do not request an API key or switch providers.
 
-> Use text-cleanroom to attempt watermark neutralization on this passage.
-> Reconstruct from the facts, preserve meaning and exact quotations/code,
-> then report integrity checks separately from watermark evidence.
+> Inspect this Markdown for unusual Unicode without editing it.
 
-Neutralization now requires [a checked generation route](skills/text-cleanroom/references/generation-route.md).
-Without one it stops with `blocked_generation_route` instead of regenerating with
-an unknown host backend. The settings record is **operator-observed evidence, not
-a provider attestation**; it expires after 24 hours. This version supports project
-API keys and the official OpenAI endpoint only. No new keys/settings are created.
+> Compare these drafts and record a fact-by-fact review, including unsupported claims.
 
-For local checks without an agent:
+Ordinary editorial rewrites can happen directly in chat using the current model,
+without a ledger or file protocol. The 4 KiB cap below applies to ledger-based
+reconstruction, not those ordinary edits.
+
+For reconstruction, the agent follows [SKILL.md](skills/text-cleanroom/SKILL.md): prepare the selected
+text's ledger, generate from a separate request, import the result, inspect the
+checks and record a two-way review. It does not merely suggest a rewrite or stop
+because an optional API credential is absent.
+
+## Local workflow, no extra API key
+
+Choose private `local-runs/original.md` and `local-runs/ledger.json` inputs;
+first create the ignored `local-runs/` parent with private permissions.
+`prepare` writes instructions/data for your existing agent. **It does not itself
+call a model.** The agent returns JSON containing `candidate` and `fact_map`; the
+importer restores protected fragments exactly and records unverified routing.
+See the [native workflow](skills/text-cleanroom/references/native-workflow.md).
 
 ```sh
-python3 skills/text-cleanroom/scripts/check_text.py inspect original.md
-python3 skills/text-cleanroom/scripts/check_text.py compare original.md candidate.md --protect 'Jane Doe'
-python3 skills/text-cleanroom/scripts/transformation.py original.md candidate.md --ledger ledger.json
+python3 skills/text-cleanroom/scripts/local_reconstruct.py prepare local-runs/original.md --ledger local-runs/ledger.json --out local-runs/prepared
+# Have your existing agent read local-runs/prepared/request.json and write local-runs/result.json.
+python3 skills/text-cleanroom/scripts/local_reconstruct.py import local-runs/original.md --ledger local-runs/ledger.json --result local-runs/result.json --out local-runs/native-run --generation-route host_model_unverified --model-label 'existing-agent-model'
+```
+
+Import exit **1** means a candidate exists but needs review, not a crash.
+Exit 0 is preparation only; exit 2 is failure. Read the structured JSON status.
+The returned model label is self-reported, not authenticated.
+
+[A fully offline example](examples/offline-reconstruction/README.md) imports a
+manually authored response so the mechanics can be tested without any model.
+It is not a live-generation or watermark experiment.
+
+## Optional checked API mode
+
+Only when explicitly selected, use [the checked route](skills/text-cleanroom/references/generation-route.md)
+and `scripts/reconstruct.py`. That mode requires an authorized project API key,
+exact model/project, and authentic settings observations less than 24 hours old.
+It never falls back to native generation if a check fails. Conversely, native
+mode never switches to a paid API or creates credentials automatically.
+
+A ChatGPT/Codex subscription is not a Platform API key. Missing keys, stale
+observations and a mismatched model snapshot now have allowlisted diagnostic
+codes and remediation without leaking provider bodies or credentials.
+
+## Facts, review and measurements
+
+- Ledger v1 remains supported. [Ledger v2](skills/text-cleanroom/references/ledger-v2.md)
+  separates subject, relation, object, conditions, polarity and modality, with
+  source spans kept locally. Structure does not prove that a fact is correct.
+- Protected strings are reinserted locally, byte-for-byte; original files are
+  never overwritten. Position and number/entity associations still need review.
+- [Review records](skills/text-cleanroom/references/native-workflow.md#record-review)
+  bind every fact, source/candidate quote, reverse check, reviewer attribution
+  and exact hashes. Editing the candidate or ledger invalidates the record.
+- [Paired evaluation and benchmark replay](skills/text-cleanroom/references/evaluation.md)
+  keep reference and production observations separate, retain planned failures,
+  report controls and confidence intervals, and distinguish detected transitions
+  from reviewed transitions. Neither helper is a detector.
+- [Evidence checked 5 December 2026](skills/text-cleanroom/references/public-evidence.md)
+  separates published research, reference replications and production evidence.
+
+## Limits
+
+Selected reconstruction passages: 4 KiB UTF-8, 24 facts, 8 KiB generator ledger.
+Inspection/comparison: 1 MiB. No HTML/XML, Office/PDF or source-code rewriting.
+Top-level Markdown fences/inline code are checked; nested or indented code must
+be protected explicitly. Preserve meaningful Unicode, attribution and citations.
+
+Numeric/string counts do not establish meaning. An explicitly completed review
+records an identified reviewer's assertions, not independently authenticated
+approval. Imported detector scores are not automatically authentic. Low wording
+overlap, many passing tests or good style cannot certify watermark removal.
+
+Run artifacts can contain selected source text. Keep them outside the public
+checkout, or in the ignored `local-runs/` folder. POSIX runs use 0700 directories
+and 0600 files; Windows needs an appropriately private parent ACL. Do not copy
+private keys, prompts, account identifiers or experimental strategy into Git.
+
+## Verification and release history
+
+```sh
 python3 -m unittest discover -s tests -v
 ```
 
-For explicit generation, prepare an original, factual ledger and private route
-record as described in the route guide, then invoke `scripts/reconstruct.py`.
-Generation supports selected passages up to 4 KiB UTF-8, 24 facts and an 8 KiB
-ledger payload; oversized inputs are rejected before a paid request. The 1 MiB
-limit above applies only to the read-only inspection/comparison helpers.
-Deliver its reviewed `candidate.md` file unchanged: host regeneration would lose
-the route evidence. A generated fact map still requires independent semantic review.
-The default `--strategy restructure` regroups related facts; optional `--strategy explain`
-provides a conditions-first alternative within an authorized API budget. Each command
-is one request, never an automatic loop. Frozen-fragment placeholders improve byte
-preservation, not watermark removal; their values remain visible to the generator.
+Historical evidence is preserved, not re-labelled as a new controlled trial:
+[30 ON/OFF-setting generations and three reconstructions](examples/2026-11-02/README.md),
+[seven v0.4 generations including failures](examples/2026-11-02-v0.4/README.md).
+These demonstrate execution/fidelity limits, not production-watermark removal.
 
-`transformation.json` reports 3/5/8-word overlap, longest copied editable passage,
-protected share and length ratio. It has no removal threshold, is not a tokenizer
-or semantic check, and never says a low-overlap candidate is safe to deliver.
-Preflight also checks wording retained in the factual ledger: copying source
-sentences into the ledger defeats the purpose of reconstructing from propositions.
-The [public evidence review](skills/text-cleanroom/references/public-evidence.md)
-explains the implemented method, alternatives and limits as of **2026-11-02**.
-The [v0.4 live functional smoke](examples/2026-11-02-v0.4/README.md) retains seven
-real generations, including two flagged first drafts and their repair. It measures
-execution/fidelity and wording changes, **not production-watermark removal**.
+The current development changes do not constitute a new published release.
+[GitHub releases](https://github.com/HerbertHuerto/text-cleanroom/releases) and
+ClawHub publication are separate. Publish only the skill folder through the
+registry's documented workflow after explicit authorization and validation.
 
-On Windows use `python` if that is your Python 3 command. UTF-8 `.txt`, `.md`, and
-`.markdown` files up to 1 MiB are supported. No document conversion is performed.
-
-## Limits that matter
-
-Unicode joiners and similar characters may be essential to language or emoji.
-Inspection flags are not deletion instructions. Variation selectors, nonstandard
-spaces and selected blank characters are listed, but no exhaustive hidden-data
-detector is claimed. The checker recognizes top-level fences and inline code,
-not all Markdown (indented or nested code needs manual/explicit protection).
-It cannot identify every factual invariant or establish semantic equivalence.
-Equal counts can hide moved joiners, swapped code/associations or inverted meaning.
-Read the diff and verify facts in context. Reports can include sensitive input.
-URL punctuation/case differences can cause false positives. Require valid JSON
-with an expected `status`: an interpreter failure is not a successful check.
-
-No check here demonstrates absence of a statistical watermark. No proprietary
-watermark detector is included. A rewrite is a new candidate, not a certificate
-of human authorship or undetectability. Originals are not changed by the helper.
-The generating backend may add a new watermark, and preserved text can retain
-an old one. See the [neutralization workflow](skills/text-cleanroom/references/neutralize.md)
-for the actual method and reporting limits.
-
-The controlled runner reduces accidental re-marking risk by binding generation
-to recently observed OFF settings. It cannot independently query/attest those
-settings or guarantee provider behavior. **No production textGrain effectiveness
-has been measured.** [Paired evaluation](skills/text-cleanroom/references/evaluation.md)
-binds supplied detector scores to text hashes and keeps reference/production
-observations separate. Tests with synthetic scores are not effectiveness evidence.
-
-### Live pilot, 2 November 2026
-
-[Thirty ON/OFF-setting generations and three real-source reconstruction trials](examples/2026-11-02/README.md)
-cover elections, public health and flood recovery in Italian, English and Spanish.
-The report includes failed drafts, fidelity repairs and final fact checks.
-It validates route execution and illustrates remaining semantic risks, **not
-production textGrain removal**.
-
-## Publishing
-
-Publish only the skill folder, not this whole repository. ClawHub requires MIT-0.
-Use the authenticated personal account after confirming `clawhub whoami`:
-
-```sh
-clawhub login
-clawhub whoami
-clawhub skill publish ./skills/text-cleanroom --slug text-cleanroom --name 'Text Cleanroom' --version 0.4.0 --categories creative,knowledge --topics text,markdown,editing
-```
-
-ClawHub publication is separate from pushing this repository to GitHub. A pending
-registry release is not an installable release until its security checks pass.
-See the [official publishing guide](https://github.com/openclaw/clawhub/blob/main/docs/publishing.md).
-
-License: MIT-0. See [LICENSE](skills/text-cleanroom/LICENSE).
+License: MIT-0. See [LICENSE](LICENSE).

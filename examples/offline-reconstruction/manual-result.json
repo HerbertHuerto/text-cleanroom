@@ -1,0 +1,13 @@
+{
+  "candidate": "Only after approval may [[TCI:15d0e6ca5c3e:0]] pay [[TCI:15d0e6ca5c3e:1]]. [[TCI:15d0e6ca5c3e:2]] owes [[TCI:15d0e6ca5c3e:3]].\n",
+  "fact_map": [
+    {
+      "fact_id": "F1",
+      "candidate_quote": "Only after approval may [[TCI:15d0e6ca5c3e:0]] pay [[TCI:15d0e6ca5c3e:1]]."
+    },
+    {
+      "fact_id": "F2",
+      "candidate_quote": "[[TCI:15d0e6ca5c3e:2]] owes [[TCI:15d0e6ca5c3e:3]]."
+    }
+  ]
+}

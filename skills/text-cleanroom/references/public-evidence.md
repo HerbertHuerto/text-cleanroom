@@ -1,6 +1,6 @@
 # Public evidence and method choice
 
-Last checked: **2026-11-02**. These are public sources, not access to the deployed
+Last checked: **2026-12-05**. These are public sources, not access to the deployed
 secret key or an authorized production detector. Recheck before asserting a later
 state. Do not request restricted access or contact authors as part of this skill.
 
@@ -13,11 +13,13 @@ state. Do not request restricted access or contact authors as part of this skill
 | [DIPPER, NeurIPS 2023](https://arxiv.org/abs/2303.13408) | Paragraph-level paraphrasing with lexical/content-order diversity weakens several evaluated detectors. Retrieval remains a separate defense. This predates textGrain. | Change clause construction and organization, not only synonyms. No claim of defeating every form of attribution/detection. |
 | [SIRA, ICML 2025](https://proceedings.mlr.press/v267/cheng25c.html) | Targets tokens using self-information from an attack model; experiments cover seven watermark methods, not deployed textGrain. | Interesting benchmark comparator, not an implemented feature: this skill does not compute token self-information or reproduce those results. |
 | [Smoothing Attack, EMNLP 2025](https://aclanthology.org/2025.findings-emnlp.264/) | Studies confidence-related weaknesses across ten watermarks and open models. | Requires its own model/configuration and fidelity evaluation. Do not simulate confidence with a word-frequency heuristic. |
-| [OpenAI provenance help](https://help.openai.com/en/articles/8912793-provenance-signals-in-openai-generated-content) | textGrain does not insert hidden characters. A project ON toggle does not grant detector access. | Unicode cleanup is a different operation. Do not search for a watermark in zero-width characters or API credentials. |
+| [OpenAI provenance help](https://help.openai.com/en/articles/8912793-provenance-signals-in-content-processed-by-openai-tools) | textGrain does not insert hidden characters. A project ON toggle does not grant detector access. | Unicode cleanup is a different operation. Do not search for a watermark in zero-width characters or API credentials. |
 
 ## Approaches not silently added
 
-- **Full reconstruction with OFF settings:** the implemented attempt. Can lose
+- **Native reconstruction:** the default uses the current agent, no additional key.
+  Its generation settings are unverified and it may introduce a new watermark.
+- **Full reconstruction with OFF settings:** the optional checked-route attempt. Can lose
   meaning; exact fragments and original-vs-candidate review remain mandatory.
 - **A second independent, conditions-first outline:** available as `--strategy explain`, compared
   with default `restructure`, only within an authorized generation budget. It is
@@ -77,3 +79,35 @@ The public three-language pilot in the repository contains live generation and
 semantic failures/repairs, but no production detection. Tests with mocked API
 responses or injected scores verify software behavior only. State those limits
 alongside the results, not only in a footnote.
+
+## December update: what changes the evidence, not the claims
+
+- [OpenAI's 2 December update](https://openai.com/index/eu-text-provenance/)
+  confirms marking of eligible EU ChatGPT/Codex text and opt-in cloud/API routes.
+  A third-party OAuth client is not a documented exemption; the current agent's
+  own answer cannot attest its server-side marking settings.
+- [Current OpenAI guidance](https://help.openai.com/en/articles/8912793-provenance-signals-in-content-processed-by-openai-tools)
+  distinguishes restricted text-detector access from public media/PDF checks.
+  Generation ON settings do not grant detection access. Rewriting can weaken
+  detection; no individual method is certified by that statement.
+- [Are AI Watermarks Valid?](https://arxiv.org/abs/2611.41706), 30 November:
+  average-over-key validity and fixed-key/domain-shift validity differ. The
+  textGrain experiment is a reimplementation, not a production-detector audit.
+  Consequently keep key/configuration/domain/calibration strata separate, measure
+  negative-control false positives and report uncertainty rather than one headline.
+- [Take It with a Grain of Salt](https://arxiv.org/abs/2612.06243), 3 December:
+  echoed prefixes are studied for uncertainty estimation, including commercial
+  APIs. Recovery of that metric is **not demonstrated watermark removal**.
+  Do not promote random-word/prefix tricks to the default or claim a known key.
+- [Pain in the Agent's remover study](https://painintheagent.com/blog/chatgpt-textgrain-watermark-removers/),
+  5 December: useful reference-scheme/fidelity comparisons, but not OpenAI's
+  deployed detector. Small selected corpus, author commercial interest, tuned
+  choices and length changes limit extrapolation. Not reproduced by this package.
+- [Mistral's detection endpoint](https://docs.mistral.ai/api/endpoint/watermarking)
+  detects Mistral marks, not OpenAI textGrain. Never use another vendor's detector
+  or generic AI classifier as evidence about this package's OpenAI result.
+
+These updates motivate better evaluation records, not a new efficacy claim.
+No production watermark key/detector is bundled and no public source reviewed here
+establishes production neutralization by this package. The historical examples
+remain historical functional pilots, not retroactively validated benchmarks.

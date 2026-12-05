@@ -17,7 +17,7 @@ def number(value):
     return value
 
 
-def evaluate(path):
+def evaluate(path, allow_empty=False):
     manifest, manifest_hash = load_json(path)
     require_keys(manifest, {"schema_version", "detector", "pairs"})
     if type(manifest["schema_version"]) is not int or manifest["schema_version"] != 1:
@@ -37,7 +37,7 @@ def evaluate(path):
     if type(minimum) is not int or minimum < 1:
         raise ValueError("minimum_tokens must be a positive integer")
     pairs = manifest["pairs"]
-    if not isinstance(pairs, list) or not pairs or len(pairs) > 1000:
+    if not isinstance(pairs, list) or not (0 if allow_empty else 1) <= len(pairs) <= 1000:
         raise ValueError("evaluation requires 1 to 1000 paired observations")
     rows, seen = [], set()
     for pair in pairs:

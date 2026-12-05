@@ -1,9 +1,10 @@
 # Explicit Platform generation route
 
-Neutralization must not silently reconstruct with the host model: that route may
-introduce a fresh watermark. This version supports one opt-in route: a project
-API key sent directly to `https://api.openai.com/v1/responses`. Ordinary editorial
-rewrite can still use the host, but is not the controlled neutralization workflow.
+This is the **optional checked API mode**, not the default. Native reconstruction
+uses the current agent model with no extra API key; see [native-workflow.md](native-workflow.md).
+Choose checked mode explicitly when observed OFF settings are required. That
+mode supports a project API key sent directly to `https://api.openai.com/v1/responses`.
+It must not silently fall back to native generation if any route check fails.
 
 ## Verify settings, then bind the request
 
@@ -72,13 +73,15 @@ Report `settings_basis: operator_observed_off_not_provider_attestation` and keep
 
 ## Execute without returning to host generation
 
-Prepare the ledger described in [neutralize.md](neutralize.md), then run:
+Prepare the ledger described in [neutralize.md](neutralize.md), select private
+input files, and create the ignored `local-runs/` parent (0700 on POSIX/private
+ACL on Windows). The generated outputs below stay in that ignored directory:
 
 ```sh
-python3 /path/to/text-cleanroom/scripts/reconstruct.py original.md --ledger ledger.json --route route.json --out new-run --dry-run
-python3 /path/to/text-cleanroom/scripts/reconstruct.py original.md --ledger ledger.json --route route.json --out new-run
+python3 /path/to/text-cleanroom/scripts/reconstruct.py original.md --ledger ledger.json --route route.json --out local-runs/new-run --dry-run
+python3 /path/to/text-cleanroom/scripts/reconstruct.py original.md --ledger ledger.json --route route.json --out local-runs/new-run
 # Optional independent alternative, only within the authorized generation budget:
-python3 /path/to/text-cleanroom/scripts/reconstruct.py original.md --ledger ledger.json --route route.json --out alternative-run --strategy explain
+python3 /path/to/text-cleanroom/scripts/reconstruct.py original.md --ledger ledger.json --route route.json --out local-runs/alternative-run --strategy explain
 ```
 
 Preflight validates files/settings without a network call; it does not test the
