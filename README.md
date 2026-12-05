@@ -117,8 +117,13 @@ private keys, prompts, account identifiers or experimental strategy into Git.
 ## Verification and release history
 
 ```sh
+python3 scripts/ci.py all
+# Direct unittest invocation remains supported:
 python3 -m unittest discover -s tests -v
 ```
+
+[CI policy and measured baseline](docs/ci.md) explain retained coverage,
+PR cancellation, timing reports and why no test selector/cache is added.
 
 Historical evidence is preserved, not re-labelled as a new controlled trial:
 [30 ON/OFF-setting generations and three reconstructions](examples/2026-11-02/README.md),

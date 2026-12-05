@@ -41,6 +41,17 @@ class BenchmarkTests(unittest.TestCase):
         path.write_text(json.dumps(self.manifest))
         return benchmark_pairs.summarize(path)
 
+    def complete_review_fixture(self):
+        return {"status": "review_record_complete", "original_sha256": self.hashes["original.txt"],
+                  "candidate_sha256": self.hashes["candidate.txt"], "ledger_sha256": "1" * 64,
+                  "receipt_sha256": "2" * 64, "review_sha256": "3" * 64,
+                  "reviewer": {"kind": "agent", "id": "synthetic-unit-fixture"}, "unresolved_facts": [],
+                  "reverse_check": "completed_no_unsupported_claims", "unsupported_claims": [],
+                  "integrity_status": "no_heuristic_differences", "checked_at": "2026-12-05T00:00:00Z",
+                  "basis": "reviewer_assertions_and_exact_locators_not_automated_entailment",
+                  "reviewer_identity_authenticated": False, "semantic_equivalence": "not_independently_verified",
+                  "watermark_status": "not_verified"}
+
     def test_replays_scores_not_detector_and_reports_uncertainty(self):
         result = self.summarize()
         row = result["runs"][0]
@@ -90,23 +101,22 @@ class BenchmarkTests(unittest.TestCase):
             self.summarize()
 
     def test_reviews_are_separate_and_changed_bytes_rejected(self):
-        review = {"status": "review_record_complete", "original_sha256": self.hashes["original.txt"],
-                  "candidate_sha256": self.hashes["candidate.txt"], "ledger_sha256": "1" * 64,
-                  "receipt_sha256": "2" * 64, "review_sha256": "3" * 64,
-                  "reviewer": {"kind": "agent", "id": "synthetic-unit-fixture"}, "unresolved_facts": [],
-                  "reverse_check": "completed_no_unsupported_claims", "unsupported_claims": [],
-                  "integrity_status": "no_heuristic_differences", "checked_at": "2026-12-05T00:00:00Z",
-                  "basis": "reviewer_assertions_and_exact_locators_not_automated_entailment",
-                  "reviewer_identity_authenticated": False, "semantic_equivalence": "not_independently_verified",
-                  "watermark_status": "not_verified"}
+        review = self.complete_review_fixture()
         path = self.root / "review-report.json"
         path.write_text(json.dumps(review))
         self.manifest["runs"][0]["reviews"]["P1"] = {"path": path.name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
         complete = self.summarize()["runs"][0]
         self.assertEqual(complete["reviewed_detected_to_not_detected_pairs"], 1)
         self.assertEqual(complete["outcomes"][0]["review_report_sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+        # Keep text bindings and completion valid: only the report's own bytes change.
+        changed = {**review, "reviewer": {"kind": "agent", "id": "another-valid-fixture-reviewer"}}
+        path.write_text(json.dumps(changed))
+        with self.assertRaisesRegex(ValueError, "review report hash mismatch"):
+            self.summarize()
+        # Conversely, refresh the report digest while breaking only its text binding.
         path.write_text(json.dumps({**review, "candidate_sha256": "0" * 64}))
-        with self.assertRaises(ValueError):
+        self.manifest["runs"][0]["reviews"]["P1"]["sha256"] = hashlib.sha256(path.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(ValueError, "different text bytes"):
             self.summarize()
 
     def test_keys_and_strategies_not_silently_pooled(self):
@@ -183,15 +193,7 @@ class BenchmarkTests(unittest.TestCase):
                             "candidate": "candidate.txt", "candidate_sha256": self.hashes["candidate.txt"],
                             "candidate_tokens": None}]
         self.measurements["pairs"] = []
-        review = {"status": "review_record_complete", "original_sha256": self.hashes["original.txt"],
-                  "candidate_sha256": self.hashes["candidate.txt"], "ledger_sha256": "1" * 64,
-                  "receipt_sha256": "2" * 64, "review_sha256": "3" * 64,
-                  "reviewer": {"kind": "agent", "id": "synthetic-unit-fixture"}, "unresolved_facts": [],
-                  "reverse_check": "completed_no_unsupported_claims", "unsupported_claims": [],
-                  "integrity_status": "no_heuristic_differences", "checked_at": "2026-12-05T00:00:00Z",
-                  "basis": "reviewer_assertions_and_exact_locators_not_automated_entailment",
-                  "reviewer_identity_authenticated": False, "semantic_equivalence": "not_independently_verified",
-                  "watermark_status": "not_verified"}
+        review = self.complete_review_fixture()
         (self.root / "unscored-review.json").write_text(json.dumps(review))
         run["reviews"]["P1"] = {"path": "unscored-review.json", "sha256": hashlib.sha256((self.root / "unscored-review.json").read_bytes()).hexdigest()}
         row = self.summarize()["runs"][0]
